@@ -1,0 +1,14 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../mobile_movie_app/constants"
+		},
+		{
+			"path": "../mobile_movie_app/interfaces"
+		}
+	],
+	"settings": {}
+}

@@ -1,0 +1,11 @@
+.venv/
+env/
+
+# Compiled Python files
+__pycache__/
+*.pyc
+
+# OS/Editor files (Good practice)
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,180 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import { ActivityIndicator, Alert, Linking, Pressable, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Audio } from 'expo-av';
+import { fetchWithAuth, getAccessToken } from '../../utils/auth';
+import * as Sharing from 'expo-sharing';
+import BottomIsland from '../../components/BottomIsland';
+
+const HomeScreen = () => {
+  const router = useRouter(); // Initialize useRouter
+  const [userToken, setUserToken] = useState(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const [statusMessage, setStatusMessage] = useState('Tap to Record');
+  const [recording, setRecording] = useState<Audio.Recording | null>(null);
+
+  const ensureMicPermission = async (): Promise<boolean> => {
+    const current = await Audio.getPermissionsAsync();
+    if (current.status === 'granted') {
+      return true;
+    }
+
+    const requested = await Audio.requestPermissionsAsync();
+    if (requested.status === 'granted') {
+      return true;
+    }
+
+    setStatusMessage('Microphone permission is required to record.');
+    if (requested.canAskAgain) {
+      Alert.alert(
+        'Microphone Permission Needed',
+        'Please allow access to continue recording.',
+        [{ text: 'OK' }],
+      );
+    } else {
+      Alert.alert(
+        'Microphone Permission Needed',
+        'Enable microphone access in Settings to record notes.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Open Settings', onPress: () => Linking.openSettings() },
+        ],
+      );
+    }
+
+    return false;
+  };
+
+  const handleRecordPress = async () => {
+    if (isRecording) {
+      setIsRecording(false);
+      setStatusMessage('Transcribing...');
+      await recording?.stopAndUnloadAsync();
+      const uri = recording?.getURI();
+      setRecording(null);
+
+      if (uri) {
+        // for error handling
+        
+        // if (await Sharing.isAvailableAsync()) {
+        //   await shareAudio(uri);
+        // } else {
+        //   Alert.alert('Error', 'Sharing is not available on this device!');
+        // }
+        await uploadAudio(uri);
+      }
+      return;
+    }
+
+    try {
+      const permissionGranted = await ensureMicPermission();
+      if (!permissionGranted) {
+        setIsRecording(false);
+        return;
+      }
+
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: true,
+        playsInSilentModeIOS: true,
+      });
+
+      const { recording: newRecording } = await Audio.Recording.createAsync(
+        Audio.RecordingOptionsPresets.HIGH_QUALITY,
+      );
+
+      setRecording(newRecording);
+      setIsRecording(true);
+      setStatusMessage('Listening... Tap to stop.');
+    } catch (err) {
+      console.log('Failed to start recording', err);
+      setIsRecording(false);
+      setStatusMessage('Recording Failed.');
+    }
+  };
+
+  // for error handling
+  // const shareAudio = async (uri: string) => {
+  //   try {
+  //     await Sharing.shareAsync(uri, {
+  //       mimeType: 'audio/m4a',
+  //       dialogTitle: 'Share your voice note',
+  //       UTI: 'public.m4a',
+  //     });
+  //   } catch (error) {
+  //     console.log('Error sharing the audio file:', error);
+  //     Alert.alert('Error', 'Could not share the audio file');
+  //   }
+  // };
+
+  const uploadAudio = async (uri: string) => {
+    setStatusMessage('Generating Note...');
+    // const accessToken = await getAccessToken();
+    // if (!accessToken) {
+    //   router.push('/(auth)/login')
+    //   return;
+    // }
+
+    const formData = new FormData();
+    formData.append('audio', {
+      uri,
+      name: 'recording.m4a',
+      type: 'audio/m4a',
+    } as any);
+
+    try {
+      const response = await fetchWithAuth('/api/notes/create-from-audio/', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response) {
+        console.error('FetchWithAuth returned null. User may have been logged out.');
+        return;
+      }
+
+      if (response.ok) {
+        const newNote = await response.json();
+
+        Alert.alert('Success!', 'Your new note has been created.', [
+          { text: 'OK', onPress: () => router.push('/notes') },
+        ]);
+      } else {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to create note.');
+      }
+    } catch (err: any) {
+      Alert.alert('Error', err.message || 'Could not connect to server.');
+    } finally {
+      setIsRecording(false);
+      setStatusMessage('Tap to Record');
+    }
+  };
+
+  return (
+    <SafeAreaView className="flex-1 bg-gray-100">
+      <View className="flex-1 justify-center items-center bg-gray-100 p-5">
+        <Text className="text-3xl font-bold text-gray-800">Voice Note</Text>
+        <Text className="text-lg text-gray-500 mt-2 mb-16">
+          Record a thought and we'll file it away
+        </Text>
+        <Pressable
+          className={`w-52 h-52 rounded-full justify-center items-center shadow-lg ${
+            isRecording ? 'bg-red-500' : 'bg-blue-500'
+          }`}
+          onPress={handleRecordPress}
+        >
+          {isRecording ? (
+            <ActivityIndicator size="large" color="#fff" />
+          ) : (
+            <Ionicons name="mic" size={150} color="white" />
+          )}
+        </Pressable>
+        <Text className="text-xl text-gray-600 mt-12 font-semibold">{statusMessage}</Text>
+      </View>
+    </SafeAreaView>
+  );
+};
+
+export default HomeScreen;
