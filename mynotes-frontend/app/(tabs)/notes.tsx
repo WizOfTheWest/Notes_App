@@ -1,8 +1,8 @@
 // app/(tabs)/notes.tsx
 import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react'; // Import useState and useEffect
+import React, { useMemo, useState } from 'react'; 
 import { ActivityIndicator, Alert, FlatList, Pressable, SafeAreaView, Text, View, TextInput  } from 'react-native'; // Import ActivityIndicator, Alert
-import { fetchWithAuth, getAccessToken } from '../../utils/auth'; // Adjust path if needed
+import { fetchWithAuth, getAccessToken } from '../../utils/auth'; 
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 

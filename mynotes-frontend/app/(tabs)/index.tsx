@@ -1,19 +1,45 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import { useRouter, useFocusEffect } from 'expo-router';
+import React, { useRef, useState, useEffect, use } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Audio } from 'expo-av';
+import { Audio, InterruptionModeAndroid } from 'expo-av';
 import { fetchWithAuth, getAccessToken } from '../../utils/auth';
 import * as Sharing from 'expo-sharing';
 import BottomIsland from '../../components/BottomIsland';
 
+// my home screen 
 const HomeScreen = () => {
-  const router = useRouter(); // Initialize useRouter
+  const router = useRouter();
   const [userToken, setUserToken] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
   const [statusMessage, setStatusMessage] = useState('Tap to Record');
-  const [recording, setRecording] = useState<Audio.Recording | null>(null);
+  const recordingRef = useRef<Audio.Recording | null>(null);
+
+  useEffect(() => {
+    const configureAudio = async () => {
+      try {
+        await Audio.setAudioModeAsync({
+          allowsRecordingIOS: true,
+          playsInSilentModeIOS: true,
+
+          shouldDuckAndroid: true,
+          interruptionModeAndroid: InterruptionModeAndroid.DuckOthers,
+          playThroughEarpieceAndroid: false,
+          staysActiveInBackground: true
+        });
+      } catch (error) {
+        console.log('Error configuring audio:', error);
+      }
+    };
+    configureAudio();
+
+    return () => {
+      if (recordingRef.current) {
+        recordingRef.current.stopAndUnloadAsync();
+      }
+    };
+  }, []);
 
   const ensureMicPermission = async (): Promise<boolean> => {
     const current = await Audio.getPermissionsAsync();
@@ -51,42 +77,59 @@ const HomeScreen = () => {
     if (isRecording) {
       setIsRecording(false);
       setStatusMessage('Transcribing...');
-      await recording?.stopAndUnloadAsync();
-      const uri = recording?.getURI();
-      setRecording(null);
+      
+      try {
+        if (recordingRef.current) {
+          await recordingRef.current.stopAndUnloadAsync();
+          const uri = recordingRef.current.getURI();
+          recordingRef.current = null;
 
-      if (uri) {
-        // for error handling
-        
-        // if (await Sharing.isAvailableAsync()) {
-        //   await shareAudio(uri);
-        // } else {
-        //   Alert.alert('Error', 'Sharing is not available on this device!');
-        // }
-        await uploadAudio(uri);
+          console.log("Recording URI:", uri) // Check this!!!.
+
+          if (uri) {
+            await uploadAudio(uri);
+          } else {
+            setStatusMessage('Error: No audio file generated.');
+            return;
+          }
+        }
+      } catch (error) {
+        console.log('Error stopping recording:', error);
+        setStatusMessage('Error stopping recording.');
       }
       return;
     }
 
     try {
       const permissionGranted = await ensureMicPermission();
-      if (!permissionGranted) {
-        setIsRecording(false);
-        return;
-      }
-
+      if (!permissionGranted) return;
+      
       await Audio.setAudioModeAsync({
         allowsRecordingIOS: true,
         playsInSilentModeIOS: true,
+        staysActiveInBackground: true,        
       });
 
-      const { recording: newRecording } = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY,
+      const {recording} = await Audio.Recording.createAsync( {...Audio.RecordingOptionsPresets.HIGH_QUALITY, isMeteringEnabled: true}
       );
 
-      setRecording(newRecording);
+      recordingRef.current = recording;
+
+      //Log metering to debug when silence in recording process
+      // If logs -160, mic is muted. if fluctuations, audio working.
+      recording.setOnRecordingStatusUpdate((status) => {
+        if (!status.canRecord) {
+          console.log("Cannot record");
+        }
+
+        if (status.isRecording && status.metering) {
+          console.log('Mic Level:', status.metering);
+        }
+      });
+
       setIsRecording(true);
       setStatusMessage('Listening... Tap to stop.');
+
     } catch (err) {
       console.log('Failed to start recording', err);
       setIsRecording(false);
@@ -95,26 +138,26 @@ const HomeScreen = () => {
   };
 
   // for error handling
-  // const shareAudio = async (uri: string) => {
-  //   try {
-  //     await Sharing.shareAsync(uri, {
-  //       mimeType: 'audio/m4a',
-  //       dialogTitle: 'Share your voice note',
-  //       UTI: 'public.m4a',
-  //     });
-  //   } catch (error) {
-  //     console.log('Error sharing the audio file:', error);
-  //     Alert.alert('Error', 'Could not share the audio file');
-  //   }
-  // };
+  const shareAudio = async (uri: string) => {
+    try {
+      await Sharing.shareAsync(uri, {
+        mimeType: 'audio/m4a',
+        dialogTitle: 'Share your voice note',
+        UTI: 'public.m4a',
+      });
+    } catch (error) {
+      console.log('Error sharing the audio file:', error);
+      Alert.alert('Error', 'Could not share the audio file');
+    }
+  };
 
   const uploadAudio = async (uri: string) => {
     setStatusMessage('Generating Note...');
-    // const accessToken = await getAccessToken();
-    // if (!accessToken) {
-    //   router.push('/(auth)/login')
-    //   return;
-    // }
+    const accessToken = await getAccessToken();
+    if (!accessToken) {
+      router.push('/(auth)/login')
+      return;
+    }
 
     const formData = new FormData();
     formData.append('audio', {

@@ -3,6 +3,7 @@ import { Stack, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, SafeAreaView, Text, TextInput, View, Modal, Button } from 'react-native';
 
+// My sign upp screen 
 const SignUpScreen = () => {
   const router = useRouter();
   const [username, setUsername] = useState('');
@@ -11,6 +12,7 @@ const SignUpScreen = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [modalMessage, setModalMessage] = useState('');
 
+  // handle the user pressing the signup button yayaya
   const handleSignUp = async () => {
     console.log("Signup button pressed")
     try {
@@ -44,6 +46,7 @@ const SignUpScreen = () => {
     }
   };
 
+  //Return for theb front end #67
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#f3f4f6' }}>
       <Stack.Screen options={{ headerShown: false }} />

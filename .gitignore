@@ -1,11 +1,13 @@
+# Virtual Environments
+mynotes-api/myenv/
 .venv/
 env/
 
-# Compiled Python files
+# Python Cache
 __pycache__/
 *.pyc
 
-# OS/Editor files (Good practice)
+# OS/Editor files
 .DS_Store
 Thumbs.db
 .vscode/

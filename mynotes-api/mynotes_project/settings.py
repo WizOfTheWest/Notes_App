@@ -84,7 +84,7 @@ TEMPLATES = [
 WSGI_APPLICATION = 'mynotes_project.wsgi.application'
 
 
-# Database
+# Databsase
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 DATABASES = {
@@ -125,7 +125,6 @@ USE_I18N = True
 
 USE_TZ = True
 
-
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
@@ -147,8 +146,8 @@ from datetime import timedelta
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=10),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
-    'ROTATE_REFRESH_TOKENS': True,         # Crucial: This ensures a new refresh token is issued on refresh
-    'BLACKLIST_AFTER_ROTATION': True,      # Optional: Invalidates the old refresh token
+    'ROTATE_REFRESH_TOKENS': True,         
+    'BLACKLIST_AFTER_ROTATION': True,     
 }
 
 OPENAI_API_KEY = config('OPENAI_API_KEY')

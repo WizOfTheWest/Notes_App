@@ -10,7 +10,7 @@ from .models import Note
 from .serializers import NoteSerializer
 from django.utils import timezone
 
-# Initialize OpenAI client once
+# Initialize OpenAI client
 try:
     openai_client = openai.OpenAI(api_key=settings.OPENAI_API_KEY)
 except Exception:
@@ -33,7 +33,7 @@ def create_note_from_audio(request):
     transcript = ""
 
     try:
-        # Save the uploaded file to a temporary location first
+        # Save the uplloaded file to temp file
         with tempfile.NamedTemporaryFile(suffix=os.path.splitext(audio_file.name)[1], delete=False) as temp_audio:
             for chunk in audio_file.chunks():
                 temp_audio.write(chunk)

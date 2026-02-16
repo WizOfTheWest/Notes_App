@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, SafeAreaView, Text, TextInput, View, Modal, Button } from 'react-native';
 import { useAuth } from '../AuthContext';
 
+// My login screen
 const LoginScreen = () => {
   const router = useRouter();
   const { login } = useAuth();
@@ -11,6 +12,7 @@ const LoginScreen = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [modalMessage, setModalMessage] = useState('');
 
+  // handle the user pressing the login buttonn
   const handleLogin = async () => {
     console.log("login button pressed")
     try {
@@ -33,11 +35,9 @@ const LoginScreen = () => {
       console.log('Login API response:', data);
 
       if (response.ok) {
-        // Assuming the user object is in `data.user` from your API
         const user = data.user;
         
         if (user && data.access && data.refresh) {
-          // Pass the complete user object to the context's login function
           await login(data.access, data.refresh, user);
           setModalMessage(`Login Successful, Welcome, ${user.username}!`);
           setModalVisible(true);
@@ -62,6 +62,7 @@ const LoginScreen = () => {
     router.replace('/');
   };
 
+  // Front end returned
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#f3f4f6' }}>
       <Stack.Screen options={{ headerShown: false }} />
