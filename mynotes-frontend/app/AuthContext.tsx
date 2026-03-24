@@ -1,14 +1,12 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import { getAccessToken, saveTokens, clearTokens, saveUser, getUser } from '../utils/auth';
 
-// Define a type for the user object for better type safety
 interface User {
   id: number;
   username: string;
   email: string;
 }
 
-// Update the context type to include the user object
 const AuthContext = createContext<{
   isLoggedIn: boolean;
   isReady: boolean;
@@ -29,7 +27,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
-    // This effect now also loads the user data from storage
     const checkAuthStatus = async () => {
       try {
         const token = await getAccessToken();
@@ -49,7 +46,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = async (accessToken: string, refreshToken: string, userData: User) => {
-    // The login function now accepts the full user object
     await saveTokens(accessToken, refreshToken);
     await saveUser(userData);
     setUser(userData);
@@ -57,7 +53,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
-    await clearTokens(); // This now clears tokens and user data
+    await clearTokens(); 
     setUser(null);
     setIsLoggedIn(false);
   };

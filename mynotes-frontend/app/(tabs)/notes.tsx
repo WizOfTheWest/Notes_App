@@ -21,9 +21,11 @@ const Note = ({ id, title, content, is_reviewed }: { id: number, title: string, 
   const handlePress = () => {
     router.push(`/notes/${id}`);
   };
+
   return (
     <Pressable
       className="rounded-3xl p-5 mb-3 bg-white shadow-sm"
+      // If not revewed, show red border to flag. 
       style={is_reviewed? undefined: {
             borderWidth: 2,
             borderColor: 'rgba(248,113,113,0.4)',
@@ -95,37 +97,43 @@ const NotesScreen = () => {
     React.useCallback(() => {
         fetchNotes();
 
-        return () => {
-            // Optional cleanup function
-        };
+        return () => {};
     }, [])
   );
 
   const trimmedQuery=searchTerm.trim();
 
   const displayedNotes = useMemo(() => {
+
+    // If search empty, return notes
     if (!trimmedQuery) {
       return notes;
     }
 
+    
     const escaped = escapeRegex(trimmedQuery)
+    // create regex to match whole words then fallback on partial matches, both case-insensitive.
     const wordMatcher = new RegExp(`\\b${escaped}\\b`, 'i');
     const fallbackMatcher = new RegExp(escaped, 'i');
 
+    // filter for exact whole word matches in title or content
     const exactMatches = notes.filter(
       (note) => wordMatcher.test(note.title) || wordMatcher.test(note.content)
     );
 
+    // fallback to partials.
     const source = exactMatches.length > 0 ? exactMatches : notes.filter(
       (note) => fallbackMatcher.test(note.title) || fallbackMatcher.test(note.content)
     );
 
+    // sort updated_at desc
     return [...source].sort(
       (a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
       );
     }, [notes, trimmedQuery]
   );
 
+  // Show loading state
   if (loading) {
     return (
       <SafeAreaView className="flex-1 bg-gray-100 justify-center items-center">
@@ -135,6 +143,7 @@ const NotesScreen = () => {
     );
   }
 
+  // Show errorr state
   if (error) {
     return (
       <SafeAreaView className="flex-1 bg-gray-100 justify-center items-center">
@@ -151,7 +160,6 @@ const NotesScreen = () => {
       <View className='justify-center items-center p-5 pt-8'>
         <Text className='text-4xl font-extrabold text-gray-900 pt-10'>All Notes</Text>
       </View>
-
       <View
         style={{
           flexDirection: 'row',

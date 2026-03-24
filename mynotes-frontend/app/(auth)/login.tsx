@@ -37,21 +37,25 @@ const LoginScreen = () => {
       if (response.ok) {
         const user = data.user;
         
+        // check for user data and tokens in response before login
         if (user && data.access && data.refresh) {
           await login(data.access, data.refresh, user);
           setModalMessage(`Login Successful, Welcome, ${user.username}!`);
           setModalVisible(true);
         } else {
+          // missing data gives error message
           setModalMessage('Login Failed: User data or tokens not found in response.');
           setModalVisible(true);
         }
       } else {
+        // login fails 
         setModalMessage(`Authentication details incorrect. Please retry!`);
         setModalVisible(true);
       }
-    } catch (error) {
+    } catch (e) {
+      // issues raised
       console.log("an error occured!")
-      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+      const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
       setModalMessage(`Network error during login: ${errorMessage}`);
       setModalVisible(true);
     }
@@ -62,13 +66,14 @@ const LoginScreen = () => {
     router.replace('/');
   };
 
-  // Front end returned
+  // return the front end
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#f3f4f6' }}>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
         <Text style={{ fontSize: 32, fontWeight: 'bold', marginBottom: 20, color: '#1f2937' }}>Login</Text>
         <TextInput
+        // input field for username.
           placeholder="Username"
           value={username}
           onChangeText={setUsername}
@@ -76,6 +81,7 @@ const LoginScreen = () => {
           style={{ width: '100%', padding: 15, borderWidth: 1, borderColor: '#d1d5db', borderRadius: 8, marginBottom: 15 }}
         />
         <TextInput
+        // input field for passsword.
           placeholder="Password"
           secureTextEntry
           value={password}
@@ -83,6 +89,7 @@ const LoginScreen = () => {
           style={{ width: '100%', padding: 15, borderWidth: 1, borderColor: '#d1d5db', borderRadius: 8, marginBottom: 20 }}
         />
         <Pressable
+          // login button 
           onPress={handleLogin}
           style={{ backgroundColor: '#2563eb', width: '100%', paddingVertical: 15, borderRadius: 8, alignItems: 'center' }}
         >

@@ -11,11 +11,10 @@ import BottomIsland from '../../components/BottomIsland';
 // my home screen 
 const HomeScreen = () => {
   const router = useRouter();
-  const [userToken, setUserToken] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
   const [statusMessage, setStatusMessage] = useState('Tap to Record');
   const recordingRef = useRef<Audio.Recording | null>(null);
-
+  
   useEffect(() => {
     const configureAudio = async () => {
       try {
@@ -41,6 +40,7 @@ const HomeScreen = () => {
     };
   }, []);
 
+  // Ensure mic permission before recording..
   const ensureMicPermission = async (): Promise<boolean> => {
     const current = await Audio.getPermissionsAsync();
     if (current.status === 'granted') {
@@ -60,6 +60,7 @@ const HomeScreen = () => {
         [{ text: 'OK' }],
       );
     } else {
+      // User permanently denied permission, guide to settings.
       Alert.alert(
         'Microphone Permission Needed',
         'Enable microphone access in Settings to record notes.',
@@ -73,6 +74,7 @@ const HomeScreen = () => {
     return false;
   };
 
+  // handle record button press
   const handleRecordPress = async () => {
     if (isRecording) {
       setIsRecording(false);
@@ -80,8 +82,8 @@ const HomeScreen = () => {
       
       try {
         if (recordingRef.current) {
-          await recordingRef.current.stopAndUnloadAsync();
           const uri = recordingRef.current.getURI();
+          await recordingRef.current.stopAndUnloadAsync();
           recordingRef.current = null;
 
           console.log("Recording URI:", uri) // Check this!!!.
@@ -103,11 +105,24 @@ const HomeScreen = () => {
     try {
       const permissionGranted = await ensureMicPermission();
       if (!permissionGranted) return;
-      
+
+      // Safety: Ensure any previous recording is unloaded to free the mic
+      if (recordingRef.current) {
+        try {
+          await recordingRef.current.stopAndUnloadAsync();
+        } catch (err) {
+          console.log('Cleanup of stuck recording failed:', err);
+        }
+        recordingRef.current = null;
+      }
+
       await Audio.setAudioModeAsync({
         allowsRecordingIOS: true,
         playsInSilentModeIOS: true,
-        staysActiveInBackground: true,        
+        staysActiveInBackground: true,
+        shouldDuckAndroid: true,
+        interruptionModeAndroid: InterruptionModeAndroid.DuckOthers,
+        playThroughEarpieceAndroid: false,
       });
 
       const {recording} = await Audio.Recording.createAsync( {...Audio.RecordingOptionsPresets.HIGH_QUALITY, isMeteringEnabled: true}
@@ -151,7 +166,9 @@ const HomeScreen = () => {
     }
   };
 
+  // upload audio to create note by sending to backend
   const uploadAudio = async (uri: string) => {
+    // shareAudio(uri); // for testing
     setStatusMessage('Generating Note...');
     const accessToken = await getAccessToken();
     if (!accessToken) {
@@ -159,6 +176,7 @@ const HomeScreen = () => {
       return;
     }
 
+    // Create new form data obj and append audio file to it.
     const formData = new FormData();
     formData.append('audio', {
       uri,
@@ -166,6 +184,7 @@ const HomeScreen = () => {
       type: 'audio/m4a',
     } as any);
 
+    // send to backend with auth header.
     try {
       const response = await fetchWithAuth('/api/notes/create-from-audio/', {
         method: 'POST',
@@ -177,13 +196,13 @@ const HomeScreen = () => {
         return;
       }
 
+      // alert success if successful
       if (response.ok) {
-        const newNote = await response.json();
-
         Alert.alert('Success!', 'Your new note has been created.', [
           { text: 'OK', onPress: () => router.push('/notes') },
         ]);
       } else {
+        // else show error 
         const errorData = await response.json();
         throw new Error(errorData.error || 'Failed to create note.');
       }
@@ -195,6 +214,7 @@ const HomeScreen = () => {
     }
   };
 
+  // UI of index page
   return (
     <SafeAreaView className="flex-1 bg-gray-100">
       <View className="flex-1 justify-center items-center bg-gray-100 p-5">

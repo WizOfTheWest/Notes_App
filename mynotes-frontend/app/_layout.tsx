@@ -15,10 +15,13 @@ const AppLayout = () => {
     if (!isReady) {
       return;
     }
+    // check if user in auth group
     const inAuthGroup = segments[0] === '(auth)';
 
+    // If user not got access token and not currently on an auth page, redirect to login 
     if (!isLoggedIn && !inAuthGroup) {
       router.replace('/(auth)/login');
+      // otherwise, redirect to home page
     } else if (isLoggedIn && inAuthGroup) {
       router.replace('/');
     }

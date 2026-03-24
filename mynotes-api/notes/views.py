@@ -142,7 +142,7 @@ def create_note_from_audio(request):
 
     #Should it append?
     decision = openai_client.chat.completions.create(
-        model="gpt-4o-mini-2024-07-18",
+        model="gpt-4o-mini",
         response_format={"type": "json_object"},
         messages=[system_message_for_decider, decision_payload]
     )
@@ -195,7 +195,7 @@ def create_note_from_audio(request):
                         },
                     ]
                     rewrite_completion = openai_client.chat.completions.create(
-                        model="gpt-4o-mini-2024-07-18",
+                        model="gpt-4o-mini",
                         response_format={"type": "json_object"},
                         messages=rewrite_messages,
                     )
@@ -231,21 +231,21 @@ def create_note_from_audio(request):
             print(f"Failed to save note: {e}")
             return Response({'error': f'Failed to save note: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-#inheritance of ModelViewSet allows CRUD functionality
 class NoteViewSet(viewsets.ModelViewSet):
     serializer_class = NoteSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         return self.request.user.notes.all().order_by('-updated_at')
-    
+
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
 
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
+
         if not instance.is_reviewed:
             instance.is_reviewed = True
             instance.save(update_fields=['is_reviewed'])
-        serializer = self.get_serializer(instance)
-        return Response(serializer.data)
+
+        return Response(self.get_serializer(instance).data)

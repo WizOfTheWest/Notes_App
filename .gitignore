@@ -1,7 +1,9 @@
 # Virtual Environments
 mynotes-api/myenv/
 .venv/
-env/
+venv/
+.env
+*.env
 
 # Python Cache
 __pycache__/
